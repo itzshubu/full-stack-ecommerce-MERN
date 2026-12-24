@@ -1,4 +1,3 @@
-import React from 'react'
 import { useSelector, useDispatch } from 'react-redux'
 import { NavLink } from 'react-router-dom'
 import {
@@ -9,43 +8,39 @@ import {
 } from "../../Store/Slices/CartSlice"
 import IconLoadingButton from "../ui/IconLoadingButton"
 import ButtonSpinner from "../ui/ButtonSpinner"
-import { IoHome } from "react-icons/io5";
-import { MdDeleteOutline } from "react-icons/md";
-import { FaRegPlusSquare } from "react-icons/fa";
-import { FaRegSquareMinus } from "react-icons/fa6";
+import Breadcrumb from "../ui/Breadcrumb"
+import ProductImage from "../ui/ProductImage"
+import { MdAdd, MdDeleteOutline, MdOutlineShoppingCart, MdRemove } from "react-icons/md";
 import toast from 'react-hot-toast';
+import PriceSummary from "../ui/PriceSummary"
+import { calculateTotals, formatPrice, salePrice } from "../../utils/pricing"
 
 const Cart = () => {
   const dispatch = useDispatch()
-  const { cartProducts } = useSelector((data) => data.MyCart)
-
-  const subtotal = cartProducts.reduce(
-    (sum, item) => sum + item.price * (item.quentity || 1),
-    0
-  )
-  const discount = Math.round(subtotal * 0.1)
-  const delivery = cartProducts.length > 0 ? 2 : 0
-  const grandTotal = subtotal - discount + delivery
+  const { cartProducts, status } = useSelector((data) => data.MyCart)
 
   return (
-    <div className="min-h-[60vh] bg-gray-50 dark:bg-gray-950 pb-16">
-      <div className="flex gap-2 text-gray-500 dark:text-gray-400 p-4 items-center text-lg">
-        <NavLink to="/" className="hover:text-blue-500 transition-colors">
-          <IoHome />
-        </NavLink>
-        <span>{">"}</span>
-        <span className="text-gray-800 dark:text-gray-200 font-medium">Cart</span>
-      </div>
+    <div className="page max-w-6xl pb-16">
+      <Breadcrumb items={[{ label: "Cart" }]} />
+      <h1 className="section-title mb-5">Your cart</h1>
 
-      {cartProducts.length === 0 ? (
-        <div className="auth-card text-center max-w-md mx-auto mt-8">
-          <p className="text-gray-600 dark:text-gray-300 mb-4">Your cart is empty</p>
-          <NavLink to="/" className="btn1 inline-block">Continue Shopping</NavLink>
+      {cartProducts.length === 0 && status === "loading" ? (
+        <div role="status" aria-label="Loading cart" className="space-y-4">
+          {[1, 2].map((n) => (
+            <div key={n} className="surface h-36 animate-pulse bg-gray-200 dark:bg-gray-800" />
+          ))}
+        </div>
+      ) : cartProducts.length === 0 ? (
+        <div className="surface px-6 py-14 text-center">
+          <MdOutlineShoppingCart className="mx-auto mb-4 text-5xl text-gray-400" />
+          <p className="text-lg font-semibold">Your cart is empty</p>
+          <p className="section-text mb-6">Add something you like and it will show up here.</p>
+          <NavLink to="/explore" className="btn1 inline-block">Continue Shopping</NavLink>
         </div>
       ) : (
-        <div className="flex flex-col lg:flex-row p-4 gap-6 container mx-auto max-w-6xl">
+        <div className="flex flex-col gap-6 lg:flex-row">
           <div className="w-full lg:w-2/3 space-y-4">
-            {cartProducts.map((item, index) => (
+            {cartProducts.map((item) => (
               <CartItem
                 value={item}
                 dispatch={dispatch}
@@ -53,39 +48,14 @@ const Cart = () => {
               />
             ))}
           </div>
-          <div className="lg:w-1/3 auth-card h-fit">
+          <div className="surface h-fit p-5 sm:p-6 lg:sticky lg:top-32 lg:w-1/3">
             <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-4">
               Order Summary
             </h3>
-            <div className="space-y-3 text-sm text-gray-600 dark:text-gray-400">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200">
-                  ${subtotal.toFixed(2)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Discount (10%)</span>
-                <span className="font-semibold text-green-600">-${discount.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Delivery</span>
-                <span className="font-semibold text-gray-800 dark:text-gray-200">
-                  +${delivery.toFixed(2)}
-                </span>
-              </div>
-            </div>
-            <hr className="my-4 border-gray-200 dark:border-gray-700" />
-            <div className="flex justify-between font-bold text-gray-900 dark:text-white">
-              <span>Grand Total</span>
-              <span className="textmainColor">${grandTotal.toFixed(2)}</span>
-            </div>
-            <button
-              type="button"
-              className="btn1 w-full mt-6 py-3 rounded-lg"
-            >
+            <PriceSummary {...calculateTotals(cartProducts)} />
+            <NavLink to="/checkout" className="btn1 mt-6 block w-full py-3 text-center">
               Proceed to Checkout
-            </button>
+            </NavLink>
           </div>
         </div>
       )}
@@ -94,7 +64,7 @@ const Cart = () => {
 }
 
 export const CartItem = ({ value, dispatch }) => {
-  const lineTotal = (value.price * (value.quentity || 1)).toFixed(2)
+  const lineTotal = formatPrice(salePrice(value.price) * (value.quentity || 1))
   const isAdding = useSelector(selectIsCartPending(value.productId, "add"))
   const isUpdating = useSelector(selectIsCartPending(value.productId, "update"))
   const isRemoving = useSelector(selectIsCartPending(value.productId, "remove"))
@@ -134,57 +104,64 @@ export const CartItem = ({ value, dispatch }) => {
   }
 
   return (
-    <div className="auth-card flex p-4 justify-between lg:pr-6 items-center gap-4">
-      <div className="flex gap-4 flex-1 min-w-0">
-        <div className="shrink-0 border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
-          <div className="home-img-frame w-24 h-24 sm:w-32 sm:h-32">
-            <img
-              src={value.image}
-              alt={value.name || value.title}
-              className="w-full h-full object-contain p-2 mix-blend-multiply"
-            />
-          </div>
+    <div className="surface flex gap-4 p-3 sm:p-4">
+      <div className="home-img-frame h-24 w-24 shrink-0 border border-gray-200 dark:border-gray-800 sm:h-32 sm:w-32">
+        <ProductImage
+          src={value.image}
+          alt={value.name || value.title}
+          className="h-full w-full object-contain p-2"
+        />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="line-clamp-2 font-semibold text-gray-900 dark:text-white">
+            {value.name || value.title}
+          </h2>
           <IconLoadingButton
             loading={isRemoving}
+            disabled={itemBusy}
             onClick={dlt}
-            className="w-full p-2 bg-gray-100 dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-950 transition-colors text-red-500"
+            className="-mr-1 -mt-1 h-10 w-10 shrink-0 rounded-lg text-2xl text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:text-gray-400 dark:hover:bg-red-950 dark:hover:text-red-400"
             aria-label="Remove item"
+            title="Remove item"
           >
-            <MdDeleteOutline className="text-2xl" />
+            <MdDeleteOutline />
           </IconLoadingButton>
         </div>
-        <div className="text-start pt-1 min-w-0">
-          <h4 className="font-semibold text-gray-800 dark:text-white truncate">
-            {value.name || value.title}
-          </h4>
-          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            ${value.price} each
-          </p>
-          <p className="flex text-lg items-center gap-3 py-3">
-            Qty :
-            {itemBusy ? (
-              <ButtonSpinner className="w-5 h-5 text-blue-500" />
-            ) : (
-              <>
-                <FaRegSquareMinus
-                  className={`${value.quentity <= 1 ? "text-gray-300 cursor-not-allowed" : "cursor-pointer text-2xl hover:text-blue-500"}`}
-                  onClick={remove}
-                />
-                <span className="font-semibold min-w-[1.5rem] text-center">
-                  {value.quentity}
-                </span>
-                <FaRegPlusSquare
-                  className="cursor-pointer text-2xl hover:text-blue-500"
-                  onClick={add}
-                />
-              </>
-            )}
-          </p>
-          <p className="sm:hidden font-bold textmainColor">Subtotal: ${lineTotal}</p>
+        <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+          {formatPrice(salePrice(value.price))} each{" "}
+          <span className="ml-1 line-through">{formatPrice(value.price)}</span>
+        </p>
+        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+          <div className="flex h-10 items-center overflow-hidden rounded-lg border border-gray-300 dark:border-gray-700">
+            <button
+              type="button"
+              onClick={remove}
+              disabled={itemBusy || value.quentity <= 1}
+              aria-label="Decrease quantity"
+              className="flex h-full w-10 items-center justify-center text-lg transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-gray-800"
+            >
+              <MdRemove />
+            </button>
+            <span className="flex w-9 justify-center font-semibold" aria-live="polite">
+              {isAdding || isUpdating ? (
+                <ButtonSpinner className="h-4 w-4 text-blue-500" />
+              ) : (
+                value.quentity
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={add}
+              disabled={itemBusy}
+              aria-label="Increase quantity"
+              className="flex h-full w-10 items-center justify-center text-lg transition-colors hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-gray-800"
+            >
+              <MdAdd />
+            </button>
+          </div>
+          <p className="text-lg font-bold text-gray-900 dark:text-white">{lineTotal}</p>
         </div>
-      </div>
-      <div className="hidden sm:block shrink-0">
-        <p className="font-bold text-lg textmainColor">${lineTotal}</p>
       </div>
     </div>
   );

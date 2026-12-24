@@ -1,19 +1,17 @@
-import React from 'react'
-import Hero from './HomesElement/Hero'
-import TopsellingProducts from "./HomesElement/topSellingProducts"
-import TopProducts from './HomesElement/TopProducts'
-import Banner from './HomesElement/Banner'
-import Testimonial from './HomesElement/Testimonial'
-const Home = () => {
-  return (
-    <div>
-      <Hero/>
-      <TopsellingProducts/>
-      <TopProducts/>
-      <Banner/>
-      <Testimonial/>
-      </div>
-  )
-}
+import Hero from "./HomesElement/Hero";
+import TopSellingProducts from "./HomesElement/topSellingProducts";
+import TopProducts from "./HomesElement/TopProducts";
+import Banner from "./HomesElement/Banner";
+import Testimonial from "./HomesElement/Testimonial";
 
-export default Home
+const Home = () => (
+  <>
+    <Hero />
+    <TopSellingProducts />
+    <TopProducts />
+    <Banner />
+    <Testimonial />
+  </>
+);
+
+export default Home;

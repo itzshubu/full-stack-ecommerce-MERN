@@ -1,7 +1,6 @@
-import React from 'react'
 import Slider from "react-slick"
 
-const textimonialdata =  [
+const testimonials = [
         {
           id: 1,
           name: "Victor",
@@ -42,80 +41,46 @@ const textimonialdata =  [
       
 
 
-const Testimonial = () => {
-    var settings ={
-        dots:true , 
-        arrows :false ,
-        infinite : true ,
-        speed : 500 , 
-        slidesToScroll :1 ,
-        autoplay : true ,
-        autoplayspeed:500,
-        cssEase : "linear",
-        pauseOnHover:true,
-        pauseOnFocus:true,
-        responsive:[
-            {
-                breakpoint:10000,
-                settings:{
-                     slidesToShow:3,
-                     slidesToScroll :1 ,
-                     infinite : true ,
-                },
-            },
-            {
-                breakpoint:1024,
-                settings:{
-                     slidesToShow:2,
-                     slidesToScroll :1 ,
-                     initialSlide:2
-                },
-            },
-            {
-                breakpoint:640,
-                settings:{
-                     slidesToShow:1,
-                     slidesToScroll :1 ,
-                },
-            },
-        ]
-     }
+const settings = {
+  dots: true,
+  arrows: false,
+  infinite: true,
+  speed: 500,
+  slidesToShow: 3,
+  slidesToScroll: 1,
+  autoplay: true,
+  autoplaySpeed: 5000,
+  pauseOnHover: true,
+  pauseOnFocus: true,
+  responsive: [
+    { breakpoint: 1024, settings: { slidesToShow: 2 } },
+    { breakpoint: 640, settings: { slidesToShow: 1 } },
+  ],
+};
 
-  return (
-         <div className='py-6 sm:py-10 container m-auto bg-gray-50 dark:bg-gray-950'> 
-            <div className='container m-auto'>
-               <div className='text-center mb-4 sm:mb-10 max-w-[600px] mx-auto'> 
-               <p className='text-sm sm:text-lg textmainColor'> What our customers are saying</p>
-               <h1 className='text-2xl sm:text-3xl font-bold my-1 sm:my-3'>Testimonials</h1>
-               <p className='text-xs text-gray-400'>Lorem ipsum dolor us in deleniti sed natus voluptates dolorum sapiente, fuga odit accusamus placeat?</p>
-           </div>
-           {/* cards  */}
-           <div className='mb-4'> 
-                <Slider {...settings}>
-                    {
-                        textimonialdata.map(( item )=>{
-                             return <div className='my-6'>
-                              <div key={item.id} className='flex flex-col gap-4 shadow-lg py-8 px-6 mx-4 rounded-xl dark:bg-gray-800 bg-blue-100 relative h-[250px] '>
-                                   <div className='mb-4 '>
-                                     <img src={item.img} alt='' className='rounded-full w-20 h-20 '></img>
-                                     </div> 
-                                     <div className='flex flex-col items-center gap-4 '>
-                                      <div className='space-y-3 '>
+const Testimonial = () => (
+  <section className="page py-10 sm:py-14">
+    <h2 className="section-title">What our customers say</h2>
+    <p className="section-text mb-6">Feedback from people who shop with us.</p>
 
-                                         <p className='text-xs text-gray-500 dark:text-white'>{item.text}</p>
-                                         <h1 className='text-xl font-bold text-black/80 dark:text-lime-50 '>{item.name}</h1>
-                                     </div>
-                                      </div>
-                                      <p className='text-black/20 text-9xl font-serif absolute top-0 right-0 dark:text-lime-50'>,,</p>
-                                   </div>
-                             </div>
-                        }) 
-                    } 
-                </Slider>
-           </div>
-       </div>
+    <div className="slider slider-equal -mx-2">
+      <Slider {...settings}>
+        {testimonials.map((item) => (
+          <div key={item.id} className="h-full px-2">
+            <figure className="surface flex h-full flex-col justify-between gap-6 p-5 sm:p-6">
+              <blockquote className="leading-relaxed text-gray-700 dark:text-gray-300">
+                &ldquo;{item.text}&rdquo;
+              </blockquote>
+              <figcaption className="flex items-center gap-3">
+                <img src={item.img} alt="" className="h-11 w-11 rounded-full" />
+                <span className="font-semibold">{item.name}</span>
+              </figcaption>
+            </figure>
+          </div>
+        ))}
+      </Slider>
     </div>
-  )
-}
+  </section>
+);
 
 export default Testimonial

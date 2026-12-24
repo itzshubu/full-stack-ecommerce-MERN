@@ -138,4 +138,40 @@ router.delete("/cart/:productId", async (req, res) => {
   }
 });
 
+const sendWishlist = async (req, res) => {
+  const user = await User.findById(req.userId).populate("wishlist");
+  if (!user) {
+    return res.status(404).json({ message: "User not found" });
+  }
+  res.status(200).json({ wishlist: user.wishlist.filter(Boolean) });
+};
+
+// GET /user/wishlist
+router.get("/wishlist", async (req, res) => {
+  try {
+    await sendWishlist(req, res);
+  } catch (error) {
+    console.error("GET /user/wishlist error:", error.message);
+    res.status(500).json({ message: "Failed to fetch wishlist" });
+  }
+});
+
+// PUT adds and DELETE removes /user/wishlist/:productId
+const changeWishlist = (operator) => async (req, res) => {
+  try {
+    const product = await Product.findOne({ productId: Number(req.params.productId) });
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+    await User.updateOne({ _id: req.userId }, { [operator]: { wishlist: product._id } });
+    await sendWishlist(req, res);
+  } catch (error) {
+    console.error(`${req.method} /user/wishlist error:`, error.message);
+    res.status(500).json({ message: "Failed to update wishlist" });
+  }
+};
+
+router.put("/wishlist/:productId", changeWishlist("$addToSet"));
+router.delete("/wishlist/:productId", changeWishlist("$pull"));
+
 module.exports = router;

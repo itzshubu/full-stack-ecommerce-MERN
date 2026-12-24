@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { FaSearch } from "react-icons/fa";
 import { getSearchPath, decodeSearchQuery } from "../utils/search";
@@ -24,8 +24,8 @@ const SearchBar = ({ variant = "default", className = "" }) => {
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-full border bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 ${
-        isCompact ? "px-2 py-1" : "px-3 py-2"
+      className={`flex items-center gap-2 rounded-full border border-transparent bg-white dark:bg-gray-800 dark:border-gray-700 focus-within:ring-2 focus-within:ring-white/70 ${
+        isCompact ? "px-3 py-1.5" : "px-4 py-2"
       } ${className}`}
     >
       <button
@@ -39,10 +39,11 @@ const SearchBar = ({ variant = "default", className = "" }) => {
       <input
         type="search"
         placeholder="Search products..."
+        aria-label="Search products"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-        className={`outline-none bg-transparent border-none w-full text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-gray-500 ${
+        className={`outline-none focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent border-none w-full min-w-0 text-gray-900 dark:text-white placeholder:text-gray-500 dark:placeholder:text-gray-400 ${
           isCompact ? "text-sm" : "text-base"
         }`}
       />

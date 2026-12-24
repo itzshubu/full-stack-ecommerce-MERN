@@ -6,6 +6,8 @@ const dotenv = require('dotenv')
 const mongoose = require("mongoose")
 const jwt = require('jsonwebtoken')
 const nodemailer = require("nodemailer")
+const bcrypt = require('bcryptjs')
+const { randomInt } = require('crypto')
 const authMiddleware = require("./middleware/auth.js")
 const { sanitizeUser } = require("./utils/cartHelpers.js")
 
@@ -14,6 +16,7 @@ const Product = require("./models/products.model.js")
 const User = require("./models/UserModel.js")
 const OTP = require("./models/otpmodel.js")
 const UserRoutes = require("./Routes/UserRoutes.js")
+const OrderRoutes = require("./Routes/OrderRoutes.js")
 
 mongoose.set('strictPopulate', false)
 dotenv.config()
@@ -85,16 +88,28 @@ const ensureDb = (req, res, next) => {
   next()
 }
 
+app.use('/user/orders', ensureDb, OrderRoutes)
 app.use('/user', ensureDb, UserRoutes)
 
-const generaterandom = () => {
-  let num = "0123456789"
-  let otp = ""
-  for (let i = 0; i < 4; i++) {
-    const index = Math.floor(Math.random() * 10)
-    otp += num[index]
-  }
-  return otp
+const OTP_VALID_MS = 10 * 60 * 1000
+const OTP_RESEND_MS = 30 * 1000
+const OTP_MAX_ATTEMPTS = 5
+const MIN_PASSWORD = 8
+const MAX_PASSWORD = 64
+
+const generateOtp = () => String(randomInt(0, 1000000)).padStart(6, '0')
+
+// Only plain strings reach the database, so query operators can't be injected
+const text = (value) => (typeof value === 'string' ? value.trim() : '')
+const normalizeEmail = (value) => text(value).toLowerCase()
+
+const isHashed = (password) => /^\$2[aby]\$/.test(password || '')
+
+const startSession = (res, user) => {
+  const token = jwt.sign({ id: user._id }, process.env.JWT_KEY, {
+    expiresIn: process.env.JWT_EXPIRES_IN || '30d',
+  })
+  res.cookie('token', token, cookieOptions)
 }
 
 const transporter = nodemailer.createTransport({
@@ -121,77 +136,120 @@ app.get("/products", ensureDb, async (req, res) => {
 
 app.post('/send-otp', ensureDb, async (req, res) => {
   try {
-    const { email } = req.body
-    if (!email) {
-      return res.status(400).send({ message: 'email is required!' })
+    const email = normalizeEmail(req.body.email)
+    if (!/^\S+@\S+\.\S+$/.test(email)) {
+      return res.status(400).json({ message: 'Please enter a valid email' })
+    }
+    if (await User.exists({ email })) {
+      return res.status(409).json({ message: 'This email is already registered. Please log in.' })
     }
 
-    const otp = generaterandom()
-    const mailOptions = {
-      from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
-      to: email,
-      subject: process.env.EMAIL_SUBJECT || "Your OTP",
-      text: `your otp is ${otp}`,
+    const previous = await OTP.findOne({ email })
+    if (previous?.sentAt && Date.now() - previous.sentAt.getTime() < OTP_RESEND_MS) {
+      return res.status(429).json({ message: 'Please wait 30 seconds before asking for a new code' })
     }
 
-    await OTP.findOneAndUpdate({ email }, { email, otp }, { upsert: true, new: true })
-    await transporter.sendMail(mailOptions)
-    res.send({ message: "otp send successfullyy..." })
+    const otp = generateOtp()
+    await OTP.findOneAndUpdate(
+      { email },
+      { email, otp, attempts: 0, sentAt: new Date(), expiresAt: new Date(Date.now() + OTP_VALID_MS) },
+      { upsert: true }
+    )
+
+    try {
+      await transporter.sendMail({
+        from: process.env.EMAIL_FROM || process.env.EMAIL_USER,
+        to: email,
+        subject: process.env.EMAIL_SUBJECT || 'Your OTP',
+        text: `Your ShopFlick verification code is ${otp}. It is valid for 10 minutes.`,
+      })
+    } catch (error) {
+      await OTP.deleteOne({ email })
+      throw error
+    }
+
+    res.json({ message: 'Verification code sent to your email' })
   } catch (error) {
     console.error('send-otp error:', error.message)
-    res.status(500).send({ message: "internal server error" })
+    res.status(500).json({ message: 'Could not send the code. Please try again.' })
   }
 })
 
 app.post('/signup', ensureDb, async (req, res) => {
   try {
-    const { fullName, email, password, otp } = req.body
+    const fullName = text(req.body.fullName)
+    const email = normalizeEmail(req.body.email)
+    const otp = text(req.body.otp)
+    const { password } = req.body
 
-    const user = await User.findOne({ email })
-    if (user) {
-      return res.status(400).json({ message: "user already register!" })
+    if (fullName.length < 3) {
+      return res.status(400).json({ message: 'Full name must be at least 3 characters' })
+    }
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) {
+      return res.status(400).json({
+        message: `Password must be ${MIN_PASSWORD} to ${MAX_PASSWORD} characters`,
+      })
+    }
+    if (await User.exists({ email })) {
+      return res.status(409).json({ message: 'This email is already registered. Please log in.' })
     }
 
-    const otpobj = await OTP.findOne({ email })
-    if (!otpobj || otpobj.otp != otp) {
-      return res.status(401).send({ message: "incorrect credentials !" })
+    // Count the attempt first so parallel guesses can't get past the limit
+    const record = await OTP.findOneAndUpdate(
+      { email, expiresAt: { $gt: new Date() }, attempts: { $lt: OTP_MAX_ATTEMPTS } },
+      { $inc: { attempts: 1 } }
+    )
+    if (!record) {
+      return res.status(400).json({ message: 'This code has expired. Please request a new one.' })
+    }
+    if (record.otp !== otp) {
+      return res.status(400).json({ message: 'Incorrect verification code' })
     }
 
-    const usernew = new User({ fullName, email, password })
-    await usernew.save()
+    const user = await User.create({
+      fullName,
+      email,
+      password: await bcrypt.hash(password, 10),
+    })
+    await OTP.deleteOne({ email })
 
-    res.status(200).json({ message: "user sign in successfull..." })
+    startSession(res, user)
+    res.status(201).json({ message: 'Account created', user: sanitizeUser(user) })
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ message: 'This email is already registered. Please log in.' })
+    }
     console.error('signup error:', error.message)
-    res.status(500).send({ message: "internal server error!" })
+    res.status(500).json({ message: 'Could not create the account. Please try again.' })
   }
 })
 
 app.post('/login', ensureDb, async (req, res) => {
   try {
-    const { email, password } = req.body
+    const email = normalizeEmail(req.body.email)
+    const { password } = req.body
+    if (!email || typeof password !== 'string' || !password) {
+      return res.status(400).json({ message: 'Email and password are required' })
+    }
 
     const user = await User.findOne({ email }).populate('cart.producttId')
-    if (!user) {
-      return res.status(404).send({ message: "user not found!" })
+    const hashed = isHashed(user?.password)
+    const matches =
+      user && (hashed ? await bcrypt.compare(password, user.password) : user.password === password)
+    if (!matches) {
+      return res.status(401).json({ message: 'Incorrect email or password' })
     }
-    if (user.password != password) {
-      return res.status(401).send({ message: "incorrect email or password!" })
+
+    // Accounts created before hashing was added are upgraded on their next login
+    if (!hashed) {
+      await User.updateOne({ _id: user._id }, { password: await bcrypt.hash(password, 10) })
     }
 
-    const token = jwt.sign({ id: user._id }, process.env.JWT_KEY, {
-      expiresIn: process.env.JWT_EXPIRES_IN || '30d',
-    })
-
-    res.cookie('token', token, cookieOptions)
-
-    res.status(200).send({
-      message: "user login successfullyyy...",
-      user: sanitizeUser(user),
-    })
+    startSession(res, user)
+    res.status(200).json({ message: 'Logged in', user: sanitizeUser(user) })
   } catch (error) {
     console.error('login error:', error.message)
-    res.status(500).send({ message: "internal server error!" })
+    res.status(500).json({ message: 'Could not log in. Please try again.' })
   }
 })
 

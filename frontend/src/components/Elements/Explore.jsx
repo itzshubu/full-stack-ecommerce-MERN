@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { NavLink } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { IoHome } from "react-icons/io5";
 import { FaStar, FaFire, FaTag, FaBox } from "react-icons/fa6";
 import { HiSquares2X2 } from "react-icons/hi2";
 import Producttemp from "../producttemp";
 import ProductGrid from "../ProductGrid";
+import Breadcrumb from "../ui/Breadcrumb";
+import ProductGridSkeleton from "../ui/ProductGridSkeleton";
 import { amazon } from "../../config/images.js";
 
 const categoryCards = [
@@ -28,7 +29,7 @@ const categoryCards = [
     image: amazon.headphones,
   },
   {
-    title: "Jewelery",
+    title: "Jewellery",
     desc: "Rings & bands",
     to: "/categories/jewelery",
     image: "https://m.media-amazon.com/images/I/51Sutvw+pzL._AC_UL480_FMwebp_QL65_.jpg",
@@ -38,12 +39,14 @@ const categoryCards = [
     desc: "Daily essentials",
     to: "/grocery/all",
     image: "https://images.unsplash.com/photo-1574323347407-f5e1ad6d020b?w=400",
+    cover: true,
   },
   {
     title: "Fruits",
     desc: "Fresh & organic",
     to: "/fruits",
     image: "https://images.unsplash.com/photo-1567306226416-28f0efdc88ce?w=400",
+    cover: true,
   },
 ];
 
@@ -87,44 +90,23 @@ const Explore = () => {
   }, [products, activeFilter]);
 
   return (
-    <div className="min-h-0 sm:min-h-[70vh] bg-gray-50 dark:bg-gray-950 pb-6 sm:pb-12">
-      {/* Breadcrumb */}
-      <div className="flex gap-2 text-gray-500 dark:text-gray-400 p-4 items-center text-lg">
-        <NavLink to="/" className="hover:text-blue-500 transition-colors">
-          <IoHome />
-        </NavLink>
-        <span>{">"}</span>
-        <span className="text-gray-800 dark:text-gray-200 font-medium">
-          Explore
-        </span>
-      </div>
+    <div className="page pb-12">
+      <Breadcrumb items={[{ label: "Explore" }]} />
 
-      {/* Hero */}
-      <section className="container mx-auto px-4 mb-4 sm:mb-10">
-        <div className="rounded-2xl mainColor text-white p-8 sm:p-12 relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 w-48 h-48 bg-white/10 rounded-full" />
-          <div className="absolute -left-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full" />
-          <div className="relative z-10 max-w-2xl">
-            <p className="text-blue-100 text-sm font-medium uppercase tracking-wider mb-2">
-              Discover more
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-bold mb-3">
-              Explore Our Collection
-            </h1>
-            <p className="text-blue-50 text-sm sm:text-base leading-relaxed">
-              Browse trending picks, daily deals, and shop by category — fashion,
-              electronics, grocery, fruits & vegetables.
-            </p>
-          </div>
-        </div>
+      <section className="mainColor mb-10 rounded-2xl p-6 text-white sm:p-10">
+        <h1 className="text-3xl font-bold sm:text-4xl">Explore our collection</h1>
+        <p className="mt-3 max-w-xl text-sm leading-relaxed text-blue-50 sm:text-base">
+          Browse trending picks, daily deals, and shop by category: fashion,
+          electronics, grocery, fruits and vegetables.
+        </p>
       </section>
 
       {/* Shop by category */}
-      <section className="container mx-auto px-4 mb-12">
-        <h2 className="text-2xl font-bold text-center mb-2 text-gray-900 dark:text-white">
+      <section className="mb-12">
+        <h2 className="section-title">
           Shop by Category
         </h2>
-        <p className="text-center text-gray-500 dark:text-gray-400 text-sm mb-6">
+        <p className="section-text mb-5">
           Jump straight into what you need
         </p>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -132,13 +114,15 @@ const Explore = () => {
             <NavLink
               key={cat.to}
               to={cat.to}
-              className="group rounded-xl bg-white dark:bg-gray-900 border border-gray-100 dark:border-gray-800 overflow-hidden shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+              className="surface group overflow-hidden transition-shadow duration-200 hover:shadow-lg"
             >
-              <div className="home-img-frame aspect-square w-full">
+              <div className="home-img-frame aspect-square w-full rounded-none">
                 <img
                   src={cat.image}
                   alt={cat.title}
-                  className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform"
+                  className={`h-full w-full transition-transform duration-300 group-hover:scale-105 ${
+                    cat.cover ? "object-cover" : "object-contain p-2"
+                  }`}
                 />
               </div>
               <div className="p-3 text-center">
@@ -155,20 +139,21 @@ const Explore = () => {
       </section>
 
       {/* Product filters + grid */}
-      <section className="container mx-auto px-4">
-        <h2 className="text-2xl font-bold text-center mb-6 text-gray-900 dark:text-white">
+      <section>
+        <h2 className="section-title mb-5">
           Products for You
         </h2>
 
-        <div className="flex flex-wrap justify-center gap-2 mb-8">
+        <div className="mb-6 flex flex-wrap gap-2">
           {filters.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
               onClick={() => setActiveFilter(id)}
+              aria-pressed={activeFilter === id}
               className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
                 activeFilter === id
-                  ? "mainColor text-white shadow-md"
+                  ? "mainColor text-white border border-transparent"
                   : "bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-blue-400"
               }`}
             >
@@ -179,13 +164,12 @@ const Explore = () => {
         </div>
 
         {status === "loading" && (
-          <p className="text-center text-gray-500 py-12">Loading products...</p>
+          <ProductGridSkeleton />
         )}
 
         {status !== "loading" && filteredProducts.length === 0 && (
           <p className="text-center text-gray-500 py-12">
-            No products found. Make sure the backend is running and products are
-            loaded in MongoDB.
+            No products to show right now. Please try again in a while.
           </p>
         )}
 

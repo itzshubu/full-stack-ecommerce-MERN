@@ -1,53 +1,49 @@
-import React from 'react'
-import { amazon } from '../../../config/images.js'
-import { GrSecure } from "react-icons/gr";
+import { Link } from "react-router-dom";
 import { FaShippingFast } from "react-icons/fa";
-import { RiSecurePaymentLine } from "react-icons/ri";
-import { BiSolidOffer } from "react-icons/bi";
-const Banner = () => {
-  return (
-    <div className='min-h-0 sm:min-h-[550px] flex justify-center items-center py-6 sm:py-10 bg-gray-50 dark:bg-gray-950'>
-         <div className='container px-4'>
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-8 items-center mt-2 sm:mt-10'>
-                 <div className='flex justify-center'>
-                     <div className='home-img-frame w-full max-w-[400px] aspect-[4/5]'>
-                     <img src={amazon.womensMaxi} alt='Winter sale' className='w-full h-full object-contain p-2 drop-shadow-lg rounded-lg'></img>
-                     </div>
-                 </div> 
-                 {/* text dec  */}
-                   <div className='flex flex-col justify-center gap-6 sm:pt-0 '>
-                     <h1 className='text-3xl sm:text-4xl font-bold'>Winter sale Upto 50% off</h1>
-                     <p className='text-sm text-gray-500 tracking-wide leading-5'> 
-                         Lorem ipsum dolor sit amet consectetur adipisicing elit. At aspernatur illo odio similique cupiditate porro asperiores recusandae ratione, consequatur doloremque!
-                     </p>
-                     <div className='flex flex-col gap-4'>
-                          <div className='flex items-center gap-4'>
-                            <GrSecure className='text-4xl h-12 w-12 shadow-sm p-4 rounded-full bg-violet-100 dark:bg-violet-400  ' />
-                            <p>Quality Products</p>
-                          </div>
+import { MdOutlineLocalOffer, MdOutlinePayment, MdOutlineVerified } from "react-icons/md";
+import { amazon } from "../../../config/images.js";
 
-                          <div className='flex items-center gap-4'>
-                            <FaShippingFast className='text-4xl h-12 w-12 shadow-sm p-4 rounded-full bg-orange-100 dark:bg-oange-400  ' />
-                            <p>Fast Delivery</p>
-                          </div>
+const perks = [
+  { icon: MdOutlineVerified, label: "Quality products" },
+  { icon: FaShippingFast, label: "Fast delivery" },
+  { icon: MdOutlinePayment, label: "Easy payment" },
+  { icon: MdOutlineLocalOffer, label: "Regular offers" },
+];
 
-                          <div className='flex items-center gap-4'>
-                            <RiSecurePaymentLine className='text-4xl h-12 w-12 shadow-sm p-4 rounded-full bg-green-100 dark:bg-green-400  ' />
-                            <p>Easy Payment method</p>
-                          </div>
-                          
-                          <div className='flex items-center gap-4'>
-                            <BiSolidOffer className='text-4xl h-12 w-12 shadow-sm p-4 rounded-full bg-yellow-100 dark:bg-yellow-400  ' />
-                            <p>Get offers</p>
-                          </div>
-
-                     </div>
-                   </div>
-                </div> 
-
-         </div>
+const Banner = () => (
+  <section className="page pt-10 sm:pt-14">
+    <div className="surface grid items-center gap-6 overflow-hidden p-4 sm:grid-cols-[2fr_3fr] sm:gap-10 sm:p-8">
+      <div className="home-img-frame aspect-[4/3] w-full sm:aspect-[4/5] sm:max-h-[420px]">
+        <img
+          src={amazon.womensMaxi}
+          alt="Woman wearing a cream maxi dress"
+          className="h-full w-full object-contain p-2"
+        />
+      </div>
+      <div className="pb-2 sm:pb-0">
+        <h2 className="text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+          Winter sale: up to 50% off
+        </h2>
+        <p className="mt-3 max-w-lg leading-relaxed text-gray-600 dark:text-gray-400">
+          Refresh your wardrobe for the season with dresses, layers and everyday
+          essentials at reduced prices.
+        </p>
+        <ul className="mt-6 grid gap-3 min-[400px]:grid-cols-2">
+          {perks.map(({ icon: Icon, label }) => (
+            <li key={label} className="flex items-center gap-3 text-sm font-medium sm:text-base">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xl text-blue-700 dark:bg-blue-950 dark:text-blue-300">
+                <Icon aria-hidden="true" />
+              </span>
+              {label}
+            </li>
+          ))}
+        </ul>
+        <Link to="/categories/womenscloths" className="btn1 mt-7 inline-block">
+          Shop the sale
+        </Link>
+      </div>
     </div>
-  )
-}
+  </section>
+);
 
-export default Banner
+export default Banner;

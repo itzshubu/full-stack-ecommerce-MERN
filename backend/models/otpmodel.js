@@ -9,6 +9,13 @@ const otpSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  attempts: {
+    type: Number,
+    default: 0,
+  },
+  sentAt: {
+    type: Date,
+  },
   expiresAt: {
     type: Date,
     required: true,

@@ -1,5 +1,4 @@
 const mongoose = require("mongoose");
-const bcrypt = require("bcrypt")
 
 const UserSchema = new mongoose.Schema({
   fullName: {
@@ -41,7 +40,7 @@ const UserSchema = new mongoose.Schema({
       quentity: { type: Number, required: true, min: 1 }
     }
   ],
-  wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "Product" }],
+  wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: "ProductAll" }],
   orders: [
     {
       orderId: { type: mongoose.Schema.Types.ObjectId, ref: "Order" },

@@ -5,9 +5,11 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import { createBrowserRouter, RouterProvider, Navigate } from "react-router-dom";
 import { Provider, useSelector, useDispatch } from "react-redux";
+import { Toaster } from "react-hot-toast";
 import { storee } from "./Store/store.js";
 import { fetchCart } from "./Store/Slices/CartSlice.js";
 import { fetchProducts } from "./Store/Slices/productsSlice.js";
+import { fetchWishlist } from "./Store/Slices/FavSlice.js";
 
 // our imports
 import "./index.css";
@@ -23,7 +25,11 @@ import Jewelery from "./components/Elements/CategoriesElements/Jewelery.jsx";
 import CategoryProductList from "./components/Elements/CategoriesElements/CategoryProductList.jsx";
 import Cart from "./components/Elements/Cart.jsx";
 import Dynamicpage from "./components/Elements/ProductDetailPage.jsx";
+import Checkout from "./components/Elements/Checkout.jsx";
+import Orders from "./components/Elements/Orders.jsx";
+import Wishlist from "./components/Elements/Wishlist.jsx";
 import Login from "./login&Signupform/login.jsx";
+import Signup from "./login&Signupform/signup.jsx";
 import Profilepage from "./components/Profilepage.jsx";
 import Searchcompo from "./components/Searchcompo.jsx";
 
@@ -35,6 +41,7 @@ const AuthWrapper = () => {
     if (user) {
       dispatch(fetchProducts());
       dispatch(fetchCart());
+      dispatch(fetchWishlist());
     }
   }, [user, dispatch]);
 
@@ -124,11 +131,18 @@ const AuthWrapper = () => {
           ),
         },
         { path: "cart", element: <Cart /> },
+        { path: "checkout", element: <Checkout /> },
+        { path: "orders", element: <Orders /> },
+        { path: "wishlist", element: <Wishlist /> },
       ],
     },
     {
       path: "/login",
-      element: <Login />,
+      element: user ? <Navigate to="/" replace /> : <Login />,
+    },
+    {
+      path: "/signup",
+      element: user ? <Navigate to="/" replace /> : <Signup />,
     },
   ]);
 
@@ -138,5 +152,6 @@ const AuthWrapper = () => {
 createRoot(document.getElementById("root")).render(
   <Provider store={storee}>
     <AuthWrapper />
+    <Toaster position="top-center" containerStyle={{ top: 80, zIndex: 9999 }} />
   </Provider>
 );
