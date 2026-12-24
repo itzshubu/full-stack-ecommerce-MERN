@@ -1,178 +1,182 @@
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
-import axios from "axios";
-import { apiUrl } from "../config/api.js";
+import { useDispatch } from "react-redux";
 import { Link } from "react-router-dom";
-import toast, { Toaster } from 'react-hot-toast';
+import toast from "react-hot-toast";
+import {
+  HiOutlineKey,
+  HiOutlineLockClosed,
+  HiOutlineMail,
+  HiOutlineUser,
+} from "react-icons/hi";
+import apiClient from "../config/apiClient.js";
+import { addAuth } from "../Store/Slices/Authslice";
+import AuthLayout from "../components/AuthLayout";
+import FormField from "../components/ui/FormField";
+import LoadingButton from "../components/ui/LoadingButton";
 
+const RESEND_SECONDS = 30;
 
-// console.log(useAuth())
-const signup = () => {
-  const [email,setEmail] = useState("")
-  const [isOtpsend , setIsotpsend] = useState(false)
-  const [isOptsending , setisoptsending] = useState(false)
+const Signup = () => {
   const {
     register,
     handleSubmit,
-    watch,
+    getValues,
+    resetField,
     formState: { errors, isSubmitting },
   } = useForm();
+  const dispatch = useDispatch();
+  const [codeSent, setCodeSent] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [wait, setWait] = useState(0);
 
-  const password = watch("password");
-  const emaill = watch("email")
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait(wait - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
 
-  const Submit = async (data) => {
-    console.log(data);
-  
-    // console.log(newuser)
-    // return
-    await axios
-      .post(apiUrl('/signup'), data)
-      .then((response) => {
-        console.log(response.data);
-        alert(response.data.message)
-        if (response.data) {
-          toast.success("signup succesfully");
-        }
-        localStorage.setItem('ChatApp',JSON.stringify(response.data))
-      })
-      .catch((error) => {
-        if(error.response){
-          console.log(error)
-          alert(error.response.data.message)
-          // toast.error("error :" + error.response.data.error)
-        }
-      });
+  const sendCode = async () => {
+    try {
+      const { data } = await apiClient.post("/send-otp", { email: getValues("email") });
+      setCodeSent(true);
+      setWait(RESEND_SECONDS);
+      toast.success(data.message);
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Could not send the code. Please try again.");
+    }
   };
 
-  // function getemail(e){
-  //   console.log(e.target.value)
-  //       setEmail(e.target.value)
-  // }
-  // console.log(email)
+  const resend = async () => {
+    setIsResending(true);
+    await sendCode();
+    setIsResending(false);
+  };
 
- async function reqtootp(){
-  console.log(emaill)
-  let h = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
-  if(!h.test(emaill) || !emaill){
-       toast.error("please enter valid email") 
-       alert("please enter valid email")
-       console.log("hsdjkf")      
-       return
-  }
-  
-  setisoptsending(true)
-    let response = await fetch(apiUrl('/send-otp'), {
-      method:"POST",
-    headers : {
-      'Content-Type':'application/json'
-    },
-    body:JSON.stringify({email : emaill , hhhello : "uroiewui"})
-    })
-    let data = await response.json()
-    console.log(data)
-    if(response.ok){
-      setIsotpsend(true)
-       toast.success(data.message)
-    }else{
-      toast.error(data.message)
+  const onSubmit = async ({ fullName, email, password, otp }) => {
+    if (!codeSent) return sendCode();
+    try {
+      const { data } = await apiClient.post("/signup", { fullName, email, password, otp });
+      toast.success("Welcome to ShopFlick!");
+      dispatch(addAuth({ user: data.user }));
+    } catch (error) {
+      toast.error(error.response?.data?.message || "Signup failed. Please try again.");
     }
-    setisoptsending(false)
-  }
+  };
+
+  const editDetails = () => {
+    setCodeSent(false);
+    resetField("otp");
+  };
 
   return (
-    <div className="flex h-screen justify-center items-center">
-      <Toaster />
-      <form
-        onSubmit={handleSubmit(Submit)}
-        className="border-[2px] text-center  border-black p-2"
-      >
-        <h2 className="font-bold text-[30px]">signup form</h2>
-        <div className="p-2">
-          <input
-            placeholder="fullName"
-            {...register("fullName", {
-              required: { value: true, message: "username cannot be empty" },
-            })}
-          />
-        </div>
-        {errors.fullName && (
-          <p className="bg-red-600">{errors.Username.message}</p>
-        )}
-        <div className="p-2">
-          <input
-            placeholder="Email"
-            {...register("email", {
-              required: { value: true, message: "email cannot be empty" },
-              pattern: {
-                value: /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
-                message: "Enter a valid email address",
-              },
-            })}
-          />
-        </div>
-        {errors.email && <p className="bg-red-600">{errors.email.message}</p>}
-        <div className="p-2">
-          <input
-            placeholder="Password"
-            type="password"
-            {...register("password", {
-              required: { value: true, message: "password cannot be empty" },
-              minLength: {
-                value: 6,
-                message: "minimun length of password is 6",
-              },
-              maxLength: {
-                value: 10,
-                message: "maximum length of password is 10",
-              },
-            })}
-          />
-        </div>
-        {errors.password && (
-          <p className="bg-red-600">{errors.password.message}</p>
-        )}
-        <div className="p-2">
-          <input
-            placeholder="confirmpassword"
-            type="password"
-            {...register("confirmpassword", {
-              required: "Please confirm your password",
-              validate: (value) =>
-                value === password || "password do not match",
-            })}
-          />
-        </div>
-        {errors.confirmpassword && (
-          <p className="bg-red-600">{errors.confirmpassword.message}</p>
-        )}
-        {isOtpsend && <div className="p-2">
-          <input
-            placeholder="otp"
-            type="text"
-            {...register("otp", {
-              required: "Please enter your otp",
-            })}
-          />
-        </div>
+    <AuthLayout
+      tagline="Join us and start shopping"
+      title={codeSent ? "Check your email" : "Create your account"}
+      subtitle={
+        codeSent
+          ? `Enter the 6-digit code sent to ${getValues("email")}`
+          : "We will email you a code to verify your address"
       }
-      {errors.otp && (
-        <p className="bg-red-600">{errors.otp.message}</p>
-      )}
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="textmainColor font-semibold hover:underline">
+            Login
+          </Link>
+        </>
+      }
+    >
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+        {!codeSent ? (
+          <>
+            <FormField
+              label="Full name"
+              icon={HiOutlineUser}
+              autoComplete="name"
+              error={errors.fullName}
+              {...register("fullName", {
+                required: "Full name is required",
+                validate: (value) =>
+                  value.trim().length >= 3 || "Full name must be at least 3 characters",
+              })}
+            />
+            <FormField
+              label="Email"
+              type="email"
+              icon={HiOutlineMail}
+              placeholder="you@example.com"
+              autoComplete="email"
+              error={errors.email}
+              {...register("email", {
+                required: "Email is required",
+                pattern: { value: /^\S+@\S+\.\S+$/, message: "Enter a valid email address" },
+              })}
+            />
+            <FormField
+              label="Password"
+              type="password"
+              icon={HiOutlineLockClosed}
+              autoComplete="new-password"
+              error={errors.password}
+              {...register("password", {
+                required: "Password is required",
+                minLength: { value: 8, message: "Use at least 8 characters" },
+                maxLength: { value: 64, message: "Use at most 64 characters" },
+              })}
+            />
+            <FormField
+              label="Confirm password"
+              type="password"
+              icon={HiOutlineLockClosed}
+              autoComplete="new-password"
+              error={errors.confirmPassword}
+              {...register("confirmPassword", {
+                required: "Please confirm your password",
+                validate: (value) => value === getValues("password") || "Passwords do not match",
+              })}
+            />
+          </>
+        ) : (
+          <FormField
+            label="Verification code"
+            icon={HiOutlineKey}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            autoFocus
+            error={errors.otp}
+            {...register("otp", {
+              required: "Enter the code from your email",
+              pattern: { value: /^\d{6}$/, message: "The code has 6 digits" },
+            })}
+          />
+        )}
 
-        <p>
-          Have an account ?{" "}
-          <Link to="/login" className="text-blue-600 underline">login</Link>
-        </p>
-       {isOtpsend ? <input
-          type="submit"
-          // disabled={isOptsending}
-          disabled={isSubmitting}
-          className="m-2 w-[80%] border-[1px] border-blue-700 bg-blue-700 hover:bg-white"
-        /> : <button type="button" disabled={isOptsending} className="m-2 w-[80%] border-[1px] border-blue-700 bg-blue-700 hover:bg-white" onClick={reqtootp}>{isOptsending?"otp sending....":'send otp'}</button>}
+        <LoadingButton type="submit" loading={isSubmitting} className="w-full py-3">
+          {codeSent
+            ? isSubmitting ? "Creating account..." : "Create account"
+            : isSubmitting ? "Sending code..." : "Continue"}
+        </LoadingButton>
+
+        {codeSent && (
+          <div className="flex justify-between text-sm font-medium">
+            <button type="button" onClick={editDetails} className="textmainColor hover:underline">
+              Edit details
+            </button>
+            <button
+              type="button"
+              onClick={resend}
+              disabled={wait > 0 || isResending}
+              className="textmainColor hover:underline disabled:cursor-not-allowed disabled:text-gray-500 disabled:no-underline"
+            >
+              {wait > 0 ? `Resend code in ${wait}s` : "Resend code"}
+            </button>
+          </div>
+        )}
       </form>
-    </div>
+    </AuthLayout>
   );
 };
 
-export default signup;
+export default Signup;

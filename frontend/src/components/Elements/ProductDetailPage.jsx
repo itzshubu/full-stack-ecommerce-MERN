@@ -1,8 +1,6 @@
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { IoHome } from "react-icons/io5";
-import { FaStar, FaRegStar } from "react-icons/fa6";
 import { FaHeart, FaRegHeart } from "react-icons/fa";
 import {
   MdOutlineShoppingCart,
@@ -10,10 +8,14 @@ import {
   MdOutlineLocalOffer,
 } from "react-icons/md";
 import { HiOutlineTag } from "react-icons/hi";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { addToCartApi, selectIsCartPending } from "../../Store/Slices/CartSlice";
-import { Togglefav } from "../../Store/Slices/FavSlice";
+import { useWishlist } from "../../hooks/useWishlist";
+import { discountLabel, formatPrice, salePrice } from "../../utils/pricing";
 import LoadingButton from "../ui/LoadingButton";
+import Breadcrumb from "../ui/Breadcrumb";
+import ProductImage from "../ui/ProductImage";
+import Rating from "../ui/Rating";
 
 const getCategoryPath = (mainCategory) => {
   const routes = {
@@ -28,27 +30,6 @@ const getCategoryPath = (mainCategory) => {
   return routes[mainCategory] || "/categories/all";
 };
 
-const StarRating = ({ rating = 0 }) => {
-  const stars = [];
-  for (let i = 0; i < 5; i++) {
-    stars.push(
-      i < Math.round(rating) ? (
-        <FaStar key={i} className="text-yellow-500" />
-      ) : (
-        <FaRegStar key={i} className="text-gray-300 dark:text-gray-600" />
-      )
-    );
-  }
-  return (
-    <div className="flex items-center gap-1 text-lg">
-      {stars}
-      <span className="text-sm font-semibold text-gray-600 dark:text-gray-300 ml-1">
-        {rating?.toFixed(1) ?? "—"}
-      </span>
-    </div>
-  );
-};
-
 const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -56,7 +37,6 @@ const ProductDetailPage = () => {
   const [quantity, setQuantity] = useState(1);
 
   const { products, status } = useSelector((data) => data.MyProducts);
-  const favProducts = useSelector((data) => data.MyFav.favproducts);
 
   const productId = Number(id);
 
@@ -65,24 +45,11 @@ const ProductDetailPage = () => {
     [products, productId]
   );
 
-  const isFav = useMemo(
-    () => favProducts.some((item) => item.productId === productId),
-    [favProducts, productId]
-  );
+  const { isFav, toggle: handleToggleFav } = useWishlist(product);
 
   const isAddingToCart = useSelector(
     selectIsCartPending(productId, "add")
   );
-
-  const originalPrice = product
-    ? (product.price + product.price * 0.1).toFixed(2)
-    : null;
-
-  const handleToggleFav = () => {
-    if (!product) return;
-    dispatch(Togglefav(product));
-    toast.success(isFav ? "Removed from wishlist" : "Added to wishlist");
-  };
 
   const handleAddToCart = async () => {
     if (!product) return;
@@ -151,33 +118,23 @@ const ProductDetailPage = () => {
   const categoryLink = getCategoryPath(product.main_category);
 
   return (
-    <div className="min-h-[70vh] bg-gray-50 dark:bg-gray-950 pb-16">
-      <Toaster position="top-center" />
+    <div className="page max-w-6xl pb-16">
+      <Breadcrumb
+        items={[
+          { label: product.main_category || "Shop", to: categoryLink },
+          { label: product.name },
+        ]}
+      />
 
-      {/* Breadcrumb */}
-      <div className="flex flex-wrap gap-2 text-gray-500 dark:text-gray-400 px-4 py-4 items-center text-sm sm:text-base">
-        <NavLink to="/" className="hover:text-blue-500 transition-colors">
-          <IoHome className="text-xl" />
-        </NavLink>
-        <span>{">"}</span>
-        <NavLink to={categoryLink} className="hover:text-blue-500 transition-colors">
-          {product.main_category || "Shop"}
-        </NavLink>
-        <span>{">"}</span>
-        <span className="text-gray-800 dark:text-gray-200 font-medium truncate max-w-[200px] sm:max-w-none">
-          {product.name}
-        </span>
-      </div>
-
-      <div className="container mx-auto px-4 max-w-5xl">
-        <div className="auth-card overflow-hidden">
+      <div>
+        <div className="surface overflow-hidden p-4 sm:p-8">
           <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
             {/* Image */}
-            <div className="home-img-frame aspect-square w-full max-h-[420px] mx-auto">
-              <img
+            <div className="home-img-frame aspect-square w-full max-h-[460px] mx-auto border border-gray-200 dark:border-gray-800">
+              <ProductImage
                 src={product.image}
                 alt={product.name}
-                className="w-full h-full object-contain p-6 mix-blend-multiply dark:mix-blend-normal"
+                className="w-full h-full object-contain p-6"
               />
             </div>
 
@@ -197,19 +154,19 @@ const ProductDetailPage = () => {
               </h1>
 
               <div className="mt-3">
-                <StarRating rating={product.rating} />
+                <Rating value={product.rating} className="text-base" />
               </div>
 
               {/* Price */}
               <div className="mt-6 flex flex-wrap items-end gap-3">
                 <span className="text-3xl sm:text-4xl font-bold textmainColor">
-                  ${product.price}
+                  {formatPrice(salePrice(product.price))}
                 </span>
                 <span className="text-lg text-gray-400 line-through">
-                  ${originalPrice}
+                  {formatPrice(product.price)}
                 </span>
                 <span className="text-xs font-bold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-400 px-2 py-1 rounded">
-                  10% OFF
+                  {discountLabel} OFF
                 </span>
               </div>
 
@@ -273,12 +230,12 @@ const ProductDetailPage = () => {
               </div>
 
               {/* Actions */}
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
+              <div className="mt-8 flex flex-wrap gap-3">
                 <LoadingButton
                   type="button"
                   loading={isAddingToCart}
                   onClick={handleAddToCart}
-                  className="flex-1 py-3"
+                  className="flex-1 whitespace-nowrap py-3"
                 >
                   {!isAddingToCart && (
                     <MdOutlineShoppingCart className="text-xl" />
@@ -290,14 +247,14 @@ const ProductDetailPage = () => {
                   variant="secondary"
                   loading={isAddingToCart}
                   onClick={handleBuyNow}
-                  className="flex-1 py-3 font-semibold"
+                  className="order-3 basis-full whitespace-nowrap py-3 sm:order-2 sm:flex-1 sm:basis-0"
                 >
                   {isAddingToCart ? "Please wait..." : "Buy Now"}
                 </LoadingButton>
                 <button
                   type="button"
                   onClick={handleToggleFav}
-                  className={`flex items-center justify-center gap-2 px-5 py-3 rounded-lg border transition-colors ${
+                  className={`order-2 flex items-center justify-center gap-2 px-4 py-3 rounded-lg border transition-colors sm:order-3 ${
                     isFav
                       ? "border-red-300 bg-red-50 text-red-600 dark:border-red-800 dark:bg-red-950/40 dark:text-red-400"
                       : "border-gray-300 dark:border-gray-600 hover:border-red-300 hover:text-red-500"

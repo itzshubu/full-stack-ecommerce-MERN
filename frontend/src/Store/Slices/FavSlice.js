@@ -1,45 +1,49 @@
-import { createSlice } from '@reduxjs/toolkit'
+import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import apiClient from "../../config/apiClient.js";
+import { logout } from "./Authslice";
 
-const initialState = {
-    favproducts: [{
-        "productId": 1,
-        "name": "Slim Fit Casual Shirt",
-        "main_category": "Men's Wear",
-        "subcategory": "Shirts",
-        "quentity": 3,
-        "type": "upper",
-        "image": "https://m.media-amazon.com/images/I/81FPwnSfn0L._AC_UL480_FMwebp_QL65_.jpg",
-        "rating": 4,
-        "quentity": 5,
-        "price": 29.99,
-        "description": "A stylish slim-fit casual shirt, perfect for both office and weekend wear. Made with breathable cotton fabric."
-    }]
-}
+export const fetchWishlist = createAsyncThunk("wishlist/fetch", async () => {
+  const response = await apiClient.get("/user/wishlist");
+  return response.data.wishlist;
+});
+
+/** Adds the product to the wishlist, or removes it if it is already there */
+export const toggleFav = createAsyncThunk("wishlist/toggle", async (product, { getState }) => {
+  // The pending reducer has already flipped the item, so state holds the new value
+  const isFav = getState().MyFav.favproducts.some((p) => p.productId === product.productId);
+  const url = `/user/wishlist/${product.productId}`;
+  await (isFav ? apiClient.put(url) : apiClient.delete(url));
+});
+
+const flip = (state, product) => {
+  const index = state.favproducts.findIndex((p) => p.productId === product.productId);
+  if (index >= 0) state.favproducts.splice(index, 1);
+  else state.favproducts.push(product);
+};
+
+const initialState = { favproducts: [], status: "idle" };
 
 export const FavSlice = createSlice({
-    name: 'MyFav',
-    initialState,
-    reducers: {
-        Togglefav: (state, action) => {
-            console.log("helli ")
-            let index
-            let match = state.favproducts.filter((obj, ind) => {
-                if (obj.productId == action.payload.productId) {
-                    index = ind
-                }
-                return obj.productId == action.payload.productId
-            })[0]
-            if(match){
-                state.favproducts.splice(index , 1)
-            }else {
-                state.favproducts.push(action.payload)
-            }
-        },
-    },
-})
+  name: "MyFav",
+  initialState,
+  reducers: {},
+  extraReducers: (builder) => {
+    builder
+      .addCase(fetchWishlist.pending, (state) => {
+        state.status = "loading";
+      })
+      .addCase(fetchWishlist.fulfilled, (state, action) => {
+        state.status = "succeeded";
+        state.favproducts = action.payload || [];
+      })
+      .addCase(fetchWishlist.rejected, (state) => {
+        state.status = "failed";
+      })
+      // Update the heart immediately, and undo it if the server call fails
+      .addCase(toggleFav.pending, (state, action) => flip(state, action.meta.arg))
+      .addCase(toggleFav.rejected, (state, action) => flip(state, action.meta.arg))
+      .addCase(logout, () => initialState);
+  },
+});
 
-// Action creators are generated for each case reducer function
-export const { Togglefav } = FavSlice.actions
-
-export default FavSlice.reducer
-
+export default FavSlice.reducer;

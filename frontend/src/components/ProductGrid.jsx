@@ -1,12 +1,7 @@
-import React from "react";
-
-/**
- * Product layout: 2 cols on small phones (<400px), 3 on larger phones (400px+),
- * more columns on tablet/desktop.
- */
+/** Product layout: 2 columns on phones, up to 5 on desktop */
 const ProductGrid = ({ children, className = "" }) => (
   <div
-    className={`grid grid-cols-2 min-[400px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4 px-2 sm:px-4 place-items-stretch ${className}`}
+    className={`grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-5 ${className}`}
   >
     {children}
   </div>

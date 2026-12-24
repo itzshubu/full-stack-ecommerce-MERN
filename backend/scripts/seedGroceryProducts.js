@@ -68,7 +68,7 @@ const products = [
     main_category: "Fruits",
     subcategory: "Fresh Fruits",
     type: "fruits",
-    image: "https://images.unsplash.com/photo-1574226516831-e1dff420e37f?w=400",
+    image: "https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?w=400",
     rating: 4,
     price: 2.99,
     description: "Organic bananas rich in potassium and energy.",
